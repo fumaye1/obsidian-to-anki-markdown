@@ -53,9 +53,8 @@ export class FormatConverter {
 	}
 
 	convertSpacesToHtml(text: string): string {
-		/*Convert spaces and empty lines to HTML tags*/
+		/*只转换空行和换行，不再将空格替换为&nbsp;*/
 		return text
-			.replace(/ /g, '&nbsp;')  // 将空格转换为 &nbsp;
 			.replace(/\n\s*\n/g, '<br><br>')  // 将空行转换为 <br><br>
 			.replace(/\n/g, '<br>')  // 将单个换行符转换为 <br>
 	}
@@ -164,6 +163,29 @@ export class FormatConverter {
 		return note_text
 	}
 
+	/**
+	 * 将无序列表的缩进标准化为每一级2个空格
+	 * 只支持 - 符号
+	 */
+	normalizeUnorderedListIndent(text: string): string {
+		const lines = text.split('\n');
+		let result: string[] = [];
+		for (let line of lines) {
+			// 只匹配以 - 开头的无序列表
+			const match = line.match(/^(\s*)(-)\s+/);
+			if (match) {
+				// 计算当前缩进级别（每2个空格为一级）
+				const spaceCount = match[1].replace(/\t/g, '  ').length;
+				const level = Math.floor(spaceCount / 2);
+				const newIndent = '  '.repeat(level);
+				// 用标准缩进替换原有缩进
+				line = line.replace(/^\s*/, newIndent);
+			}
+			result.push(line);
+		}
+		return result.join('\n');
+	}
+
 	format(note_text: string, cloze: boolean, highlights_to_cloze: boolean, filter_percent_comments: boolean = false, convert_spaces_to_html: boolean = false, html_conversion_mode: string = "markdown"): string {
 		// 0. 过滤%%包裹的内容（如果启用）
 		if (filter_percent_comments) {
@@ -195,7 +217,8 @@ export class FormatConverter {
 			// 完整HTML转换模式
 			note_text = this.convertToFullHtml(note_text)
 		} else if (convert_spaces_to_html) {
-			// Markdown模式，但转换空格和空行
+			// Markdown模式，先标准化无序列表缩进，再转换空格和空行
+			note_text = this.normalizeUnorderedListIndent(note_text);
 			note_text = this.convertSpacesToHtml(note_text)
 		}
 		// 如果都不启用，保持原始格式
