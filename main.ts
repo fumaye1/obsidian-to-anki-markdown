@@ -42,6 +42,9 @@ export default class MyPlugin extends Plugin {
 				"CurlyCloze - Highlights to Clozes": false,
 				"ID Comments": true,
 				"Add Obsidian Tags": false,
+				"Filter Percent Comments": false,
+				"Convert Spaces to HTML": false,
+				"HTML Conversion Mode": "markdown",
 			},
 			IGNORED_FILE_GLOBS: DEFAULT_IGNORED_FILE_GLOBS,
 		}

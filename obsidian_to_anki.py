@@ -468,7 +468,7 @@ class FormatConverter:
                 code_match,
                 1
             )
-        note_text = FormatConverter.markdown_parse(note_text)
+        # note_text = FormatConverter.markdown_parse(note_text)
         # Add back the parts that are anki math
         for math_match in math_matches:
             note_text = note_text.replace(

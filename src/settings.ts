@@ -11,7 +11,10 @@ const defaultDescs = {
 	"CurlyCloze": "Convert {cloze deletions} -> {{c1::cloze deletions}} on note types that have a 'Cloze' in their name.",
 	"CurlyCloze - Highlights to Clozes": "Convert ==highlights== -> {highlights} to be processed by CurlyCloze.",
 	"ID Comments": "Wrap note IDs in a HTML comment.",
-	"Add Obsidian Tags": "Interpret #tags in the fields of a note as Anki tags, removing them from the note text in Anki."
+	"Add Obsidian Tags": "Interpret #tags in the fields of a note as Anki tags, removing them from the note text in Anki.",
+	"Filter Percent Comments": "Filter out content wrapped in %% (percent signs) when syncing to Anki.",
+	"Convert Spaces to HTML": "Convert spaces and empty lines to HTML tags (&nbsp; and <br>) when syncing to Anki.",
+	"HTML Conversion Mode": "Choose between 'markdown' (keep Markdown format with HTML spaces) or 'html' (convert to full HTML format)."
 }
 
 export const DEFAULT_IGNORED_FILE_GLOBS = [
@@ -195,12 +198,53 @@ export class SettingsTab extends PluginSettingTab {
 		if (!(plugin.settings["Defaults"].hasOwnProperty("Add Obsidian Tags"))) {
 			plugin.settings["Defaults"]["Add Obsidian Tags"] = false
 		}
+		// To account for new filter percent comments
+		if (!(plugin.settings["Defaults"].hasOwnProperty("Filter Percent Comments"))) {
+			plugin.settings["Defaults"]["Filter Percent Comments"] = false
+		}
+		// To account for new convert spaces to html
+		if (!(plugin.settings["Defaults"].hasOwnProperty("Convert Spaces to HTML"))) {
+			plugin.settings["Defaults"]["Convert Spaces to HTML"] = false
+		}
+		// To account for new html conversion mode
+		if (!(plugin.settings["Defaults"].hasOwnProperty("HTML Conversion Mode"))) {
+			plugin.settings["Defaults"]["HTML Conversion Mode"] = "markdown"
+		}
 		for (let key of Object.keys(plugin.settings["Defaults"])) {
 			// To account for removal of regex setting
 			if (key === "Regex") {
 				continue
 			}
-			if (typeof plugin.settings["Defaults"][key] === "string") {
+			if (key === "HTML Conversion Mode") {
+				new Setting(defaults_settings)
+					.setName(key)
+					.setDesc(defaultDescs[key])
+					.addDropdown(
+						dropdown => {
+							dropdown.addOption("markdown", "Markdown (with HTML spaces)")
+							dropdown.addOption("html", "Full HTML")
+							dropdown.setValue(plugin.settings["Defaults"][key])
+							dropdown.onChange((value) => {
+								plugin.settings["Defaults"][key] = value
+								plugin.saveAllData()
+							})
+						}
+					)
+			} else if (key === "Convert Spaces to HTML") {
+				// 只在HTML模式下显示这个选项
+				if (plugin.settings["Defaults"]["HTML Conversion Mode"] === "markdown") {
+					new Setting(defaults_settings)
+						.setName(key)
+						.setDesc(defaultDescs[key])
+						.addToggle(
+							toggle => toggle.setValue(plugin.settings["Defaults"][key])
+							.onChange((value) => {
+								plugin.settings["Defaults"][key] = value
+								plugin.saveAllData()
+							})
+						)
+				}
+			} else if (typeof plugin.settings["Defaults"][key] === "string") {
 				new Setting(defaults_settings)
 					.setName(key)
 					.setDesc(defaultDescs[key])

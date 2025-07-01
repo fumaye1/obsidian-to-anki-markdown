@@ -121,7 +121,10 @@ abstract class AbstractFile {
                 this.data.fields_dict,
                 this.data.curly_cloze,
                 this.data.highlights_to_cloze,
-                this.formatter
+                this.formatter,
+                this.data.filter_percent_comments,
+                this.data.convert_spaces_to_html,
+                this.data.html_conversion_mode
             ).getFields()
             frozen_fields_dict[note_type] = parsed_fields
         }
@@ -307,7 +310,10 @@ export class AllFile extends AbstractFile {
                 this.data.fields_dict,
                 this.data.curly_cloze,
                 this.data.highlights_to_cloze,
-                this.formatter
+                this.formatter,
+                this.data.filter_percent_comments,
+                this.data.convert_spaces_to_html,
+                this.data.html_conversion_mode
             ).parse(
                 this.target_deck,
                 this.url,
@@ -345,7 +351,10 @@ export class AllFile extends AbstractFile {
                 this.data.fields_dict,
                 this.data.curly_cloze,
                 this.data.highlights_to_cloze,
-                this.formatter
+                this.formatter,
+                this.data.filter_percent_comments,
+                this.data.convert_spaces_to_html,
+                this.data.html_conversion_mode
             ).parse(
                 this.target_deck,
                 this.url,
@@ -383,7 +392,7 @@ export class AllFile extends AbstractFile {
                     this.ignore_spans.push([match.index, match.index + match[0].length])
                     const parsed: AnkiConnectNoteAndID = new RegexNote(
                         match, note_type, this.data.fields_dict,
-                        search_tags, search_id, this.data.curly_cloze, this.data.highlights_to_cloze, this.formatter
+                        search_tags, search_id, this.data.curly_cloze, this.data.highlights_to_cloze, this.formatter, this.data.filter_percent_comments, this.data.convert_spaces_to_html, this.data.html_conversion_mode
                     ).parse(
                         this.target_deck,
                         this.url,

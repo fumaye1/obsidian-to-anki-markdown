@@ -21,13 +21,16 @@ export interface PluginSettings {
 		"Scan Directory": string,
 		"Tag": string,
 		"Deck": string,
-		"Scheduling Interval": number
+		"Scheduling Interval": number,
 		"Add File Link": boolean,
 		"Add Context": boolean,
 		"CurlyCloze": boolean,
 		"CurlyCloze - Highlights to Clozes": boolean,
 		"ID Comments": boolean,
-		"Add Obsidian Tags": boolean
+		"Add Obsidian Tags": boolean,
+		"Filter Percent Comments": boolean,
+		"HTML Conversion Mode": string,
+		"Convert Spaces to HTML": boolean
 	},
 	IGNORED_FILE_GLOBS:string[]
 }
@@ -54,6 +57,9 @@ export interface FileData {
 	comment: boolean
 	add_context: boolean
 	add_obs_tags: boolean
+	filter_percent_comments: boolean
+	html_conversion_mode: string
+	convert_spaces_to_html: boolean
 }
 
 export interface ParsedSettings extends FileData {

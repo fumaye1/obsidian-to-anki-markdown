@@ -1,45 +1,25 @@
 import { AnkiConnectNote } from './interfaces/note-interface'
 import { basename, extname } from 'path'
-import { Converter } from 'showdown'
+// import { Converter } from 'showdown'  // 移除showdown导入
 import { CachedMetadata } from 'obsidian'
 import * as c from './constants'
 
-import showdownHighlight from 'showdown-highlight'
+// import showdownHighlight from 'showdown-highlight'  // 移除showdown-highlight导入
 
 const ANKI_MATH_REGEXP:RegExp = /(\\\[[\s\S]*?\\\])|(\\\([\s\S]*?\\\))/g
 const HIGHLIGHT_REGEXP:RegExp = /==(.*?)==/g
 
-const MATH_REPLACE:string = "OBSTOANKIMATH"
-const INLINE_CODE_REPLACE:string = "OBSTOANKICODEINLINE"
-const DISPLAY_CODE_REPLACE:string = "OBSTOANKICODEDISPLAY"
+// 移除不再使用的替换常量
+// const MATH_REPLACE:string = "OBSTOANKIMATH"
+// const INLINE_CODE_REPLACE:string = "OBSTOANKICODEINLINE"
+// const DISPLAY_CODE_REPLACE:string = "OBSTOANKICODEDISPLAY"
 
 const CLOZE_REGEXP:RegExp = /(?:(?<!{){(?:c?(\d+)[:|])?(?!{))((?:[^\n][\n]?)+?)(?:(?<!})}(?!}))/g
 
 const IMAGE_EXTS: string[] = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".tiff"]
 const AUDIO_EXTS: string[] = [".wav", ".m4a", ".flac", ".mp3", ".wma", ".aac", ".webm"]
 
-const PARA_OPEN:string = "<p>"
-const PARA_CLOSE:string = "</p>"
-
 let cloze_unset_num: number = 1
-
-let converter: Converter = new Converter({
-	simplifiedAutoLink: true,
-	literalMidWordUnderscores: true,
-	tables: true, tasklists: true,
-	simpleLineBreaks: true,
-	requireSpaceBeforeHeadingText: true,
-	extensions: [showdownHighlight]
-})
-
-function escapeHtml(unsafe: string): string {
-    return unsafe
-         .replace(/&/g, "&amp;")
-         .replace(/</g, "&lt;")
-         .replace(/>/g, "&gt;")
-         .replace(/"/g, "&quot;")
-         .replace(/'/g, "&#039;");
- }
 
 export class FormatConverter {
 
@@ -65,6 +45,62 @@ export class FormatConverter {
 		for (let field in note.fields) {
 			note.fields[field] += frozen_fields_dict[note.modelName][field]
 		}
+	}
+
+	filterPercentComments(text: string): string {
+		/*Filter out content wrapped in %% (percent signs)*/
+		return text.replace(/%%[\s\S]*?%%/g, '')
+	}
+
+	convertSpacesToHtml(text: string): string {
+		/*Convert spaces and empty lines to HTML tags*/
+		return text
+			.replace(/ /g, '&nbsp;')  // 将空格转换为 &nbsp;
+			.replace(/\n\s*\n/g, '<br><br>')  // 将空行转换为 <br><br>
+			.replace(/\n/g, '<br>')  // 将单个换行符转换为 <br>
+	}
+
+	convertToFullHtml(text: string): string {
+		/*Convert Markdown to full HTML format*/
+		return text
+			// 处理标题
+			.replace(/^### (.*$)/gim, '<h3>$1</h3>')
+			.replace(/^## (.*$)/gim, '<h2>$1</h2>')
+			.replace(/^# (.*$)/gim, '<h1>$1</h1>')
+			// 处理粗体
+			.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+			.replace(/__(.*?)__/g, '<strong>$1</strong>')
+			// 处理斜体
+			.replace(/\*(.*?)\*/g, '<em>$1</em>')
+			.replace(/_(.*?)_/g, '<em>$1</em>')
+			// 处理删除线
+			.replace(/~~(.*?)~~/g, '<del>$1</del>')
+			// 处理代码块
+			.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+			.replace(/`([^`]+)`/g, '<code>$1</code>')
+			// 处理链接
+			.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+			// 处理图片
+			.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">')
+			// 处理列表
+			.replace(/^\* (.*$)/gim, '<li>$1</li>')
+			.replace(/^- (.*$)/gim, '<li>$1</li>')
+			.replace(/^\d+\. (.*$)/gim, '<li>$1</li>')
+			// 处理引用
+			.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>')
+			// 处理水平线
+			.replace(/^---$/gim, '<hr>')
+			// 处理段落（将连续的非空行包装在p标签中）
+			.replace(/([^<>\n]+)(\n([^<>\n]+))*(\n|$)/g, function(match) {
+				if (match.trim() && !match.startsWith('<')) {
+					return '<p>' + match.trim() + '</p>'
+				}
+				return match
+			})
+			// 处理空格和换行
+			.replace(/ /g, '&nbsp;')
+			.replace(/\n\s*\n/g, '<br><br>')
+			.replace(/\n/g, '<br>')
 	}
 
 	obsidian_to_anki_math(note_text: string): string {
@@ -105,7 +141,7 @@ export class FormatConverter {
 				} else if (IMAGE_EXTS.includes(extname(embed.link))) {
 					note_text = note_text.replace(
 						new RegExp(c.escapeRegex(embed.original), "g"),
-						'<img src="' + basename(embed.link) + '" alt="' + embed.displayText + '">'
+						'![' + embed.displayText + '](' + basename(embed.link) + ')'
 					)
 				} else {
 					console.warn("Unsupported extension: ", extname(embed.link))
@@ -120,64 +156,51 @@ export class FormatConverter {
 			return note_text
 		}
 		for (let link of this.file_cache.links) {
-			note_text = note_text.replace(new RegExp(c.escapeRegex(link.original), "g"), '<a href="' + this.getUrlFromLink(link.link) + '">' + link.displayText + "</a>")
-		}
-		return note_text
-	}
-
-	censor(note_text: string, regexp: RegExp, mask: string): [string, string[]] {
-		/*Take note_text and replace every match of regexp with mask, simultaneously adding it to a string array*/
-		let matches: string[] = []
-		for (let match of note_text.matchAll(regexp)) {
-			matches.push(match[0])
-		}
-		return [note_text.replace(regexp, mask), matches]
-	}
-
-	decensor(note_text: string, mask:string, replacements: string[], escape: boolean): string {
-		for (let replacement of replacements) {
 			note_text = note_text.replace(
-				mask, escape ? escapeHtml(replacement) : replacement
+				new RegExp(c.escapeRegex(link.original), "g"), 
+				'[' + link.displayText + '](' + this.getUrlFromLink(link.link) + ')'
 			)
 		}
 		return note_text
 	}
 
-	format(note_text: string, cloze: boolean, highlights_to_cloze: boolean): string {
+	format(note_text: string, cloze: boolean, highlights_to_cloze: boolean, filter_percent_comments: boolean = false, convert_spaces_to_html: boolean = false, html_conversion_mode: string = "markdown"): string {
+		// 0. 过滤%%包裹的内容（如果启用）
+		if (filter_percent_comments) {
+			note_text = this.filterPercentComments(note_text)
+		}
+		
+		// 1. 转换数学公式（Obsidian格式 -> Anki格式）
 		note_text = this.obsidian_to_anki_math(note_text)
-		//Extract the parts that are anki math
-		let math_matches: string[]
-		let inline_code_matches: string[]
-		let display_code_matches: string[]
-		const add_highlight_css: boolean = note_text.match(c.OBS_DISPLAY_CODE_REGEXP) ? true : false;
-		[note_text, math_matches] = this.censor(note_text, ANKI_MATH_REGEXP, MATH_REPLACE);
-		[note_text, display_code_matches] = this.censor(note_text, c.OBS_DISPLAY_CODE_REGEXP, DISPLAY_CODE_REPLACE);
-		[note_text, inline_code_matches] = this.censor(note_text, c.OBS_CODE_REGEXP, INLINE_CODE_REPLACE);
+		
+		// 2. 处理cloze删除
 		if (cloze) {
 			if (highlights_to_cloze) {
 				note_text = note_text.replace(HIGHLIGHT_REGEXP, "{$1}")
 			}
 			note_text = this.curly_to_cloze(note_text)
 		}
+		
+		// 3. 处理媒体文件（图片和音频）
 		note_text = this.getAndFormatMedias(note_text)
+		
+		// 4. 处理内部链接
 		note_text = this.formatLinks(note_text)
-		//Special for formatting highlights now, but want to avoid any == in code
-		note_text = note_text.replace(HIGHLIGHT_REGEXP, String.raw`<mark>$1</mark>`)
-		note_text = this.decensor(note_text, DISPLAY_CODE_REPLACE, display_code_matches, false)
-		note_text = this.decensor(note_text, INLINE_CODE_REPLACE, inline_code_matches, false)
-		note_text = converter.makeHtml(note_text)
-		note_text = this.decensor(note_text, MATH_REPLACE, math_matches, true).trim()
-		// Remove unnecessary paragraph tag
-		if (note_text.startsWith(PARA_OPEN) && note_text.endsWith(PARA_CLOSE)) {
-			note_text = note_text.slice(PARA_OPEN.length, -1 * PARA_CLOSE.length)
+		
+		// 5. 保持高亮格式（Markdown格式）
+		note_text = note_text.replace(HIGHLIGHT_REGEXP, "==$1==")
+		
+		// 6. 根据HTML转换模式处理
+		if (html_conversion_mode === "html") {
+			// 完整HTML转换模式
+			note_text = this.convertToFullHtml(note_text)
+		} else if (convert_spaces_to_html) {
+			// Markdown模式，但转换空格和空行
+			note_text = this.convertSpacesToHtml(note_text)
 		}
-		if (add_highlight_css) {
-			note_text = '<link href="' + c.CODE_CSS_URL + '" rel="stylesheet">' + note_text
-		}
-		return note_text
+		// 如果都不启用，保持原始格式
+		
+		// 7. 清理和返回
+		return note_text.trim()
 	}
-
-
-
-
 }

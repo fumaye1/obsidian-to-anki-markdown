@@ -48,8 +48,11 @@ abstract class AbstractNote {
     curly_cloze: boolean
 	highlights_to_cloze: boolean
 	no_note_type: boolean
+	filter_percent_comments: boolean
+	convert_spaces_to_html: boolean
+	html_conversion_mode: string
 
-    constructor(note_text: string, fields_dict: FIELDS_DICT, curly_cloze: boolean, highlights_to_cloze: boolean, formatter: FormatConverter) {
+    constructor(note_text: string, fields_dict: FIELDS_DICT, curly_cloze: boolean, highlights_to_cloze: boolean, formatter: FormatConverter, filter_percent_comments: boolean = false, convert_spaces_to_html: boolean = false, html_conversion_mode: string = "markdown") {
         this.text = note_text.trim()
         this.current_field_num = 0
         this.delete = false
@@ -67,6 +70,9 @@ abstract class AbstractNote {
         this.formatter = formatter
         this.curly_cloze = curly_cloze
 		this.highlights_to_cloze = highlights_to_cloze
+		this.filter_percent_comments = filter_percent_comments
+		this.convert_spaces_to_html = convert_spaces_to_html
+		this.html_conversion_mode = html_conversion_mode
     }
 
     abstract getSplitText(): string[]
@@ -163,7 +169,10 @@ export class Note extends AbstractNote {
             fields[key] = this.formatter.format(
                 fields[key].trim(),
                 this.note_type.includes("Cloze") && this.curly_cloze,
-				this.highlights_to_cloze
+				this.highlights_to_cloze,
+				this.filter_percent_comments,
+				this.convert_spaces_to_html,
+				this.html_conversion_mode
             ).trim()
         }
         return fields
@@ -225,7 +234,10 @@ export class InlineNote extends AbstractNote {
             fields[key] = this.formatter.format(
                 fields[key].trim(),
                 this.note_type.includes("Cloze") && this.curly_cloze,
-				this.highlights_to_cloze
+				this.highlights_to_cloze,
+				this.filter_percent_comments,
+				this.convert_spaces_to_html,
+				this.html_conversion_mode
             ).trim()
         }
         return fields
@@ -245,6 +257,9 @@ export class RegexNote {
 	curly_cloze: boolean
 	highlights_to_cloze: boolean
 	formatter: FormatConverter
+	filter_percent_comments: boolean
+	convert_spaces_to_html: boolean
+	html_conversion_mode: string
 
 	constructor(
 			match: RegExpMatchArray,
@@ -254,7 +269,10 @@ export class RegexNote {
 			id: boolean,
 			curly_cloze: boolean,
 			highlights_to_cloze: boolean,
-			formatter: FormatConverter
+			formatter: FormatConverter,
+			filter_percent_comments: boolean = false,
+			convert_spaces_to_html: boolean = false,
+			html_conversion_mode: string = "markdown"
 	) {
 		this.match = match
 		this.note_type = note_type
@@ -264,6 +282,9 @@ export class RegexNote {
 		this.curly_cloze = curly_cloze
 		this.formatter = formatter
 		this.highlights_to_cloze = highlights_to_cloze
+		this.filter_percent_comments = filter_percent_comments
+		this.convert_spaces_to_html = convert_spaces_to_html
+		this.html_conversion_mode = html_conversion_mode
 	}
 
 	getFields(): Record<string, string> {
@@ -278,7 +299,10 @@ export class RegexNote {
             fields[key] = this.formatter.format(
                 fields[key].trim(),
                 this.note_type.includes("Cloze") && this.curly_cloze,
-				this.highlights_to_cloze
+				this.highlights_to_cloze,
+				this.filter_percent_comments,
+				this.convert_spaces_to_html,
+				this.html_conversion_mode
             ).trim()
         }
         return fields

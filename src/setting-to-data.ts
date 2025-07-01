@@ -42,6 +42,9 @@ export async function settingToData(app: App, settings: PluginSettings, fields_d
     result.comment = settings.Defaults["ID Comments"]
     result.add_context = settings.Defaults["Add Context"]
     result.add_obs_tags = settings.Defaults["Add Obsidian Tags"]
+    result.filter_percent_comments = settings.Defaults["Filter Percent Comments"]
+    result.convert_spaces_to_html = settings.Defaults["Convert Spaces to HTML"]
+    result.html_conversion_mode = settings.Defaults["HTML Conversion Mode"]
     result.ignored_file_globs = settings.IGNORED_FILE_GLOBS ?? [];
 
     return result
