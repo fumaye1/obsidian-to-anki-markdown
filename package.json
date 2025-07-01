@@ -17,7 +17,7 @@
     "license": "MIT",
     "devDependencies": {
         "@rollup/plugin-commonjs": "15.1.0",
-        "@rollup/plugin-node-resolve": "9.0.0",
+        "@rollup/plugin-node-resolve": "16.0.1",
         "@rollup/plugin-typescript": "^11.1.5",
         "@types/node": "^20.8.2",
         "@wdio/cli": "^8.6.9",
